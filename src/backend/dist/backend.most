@@ -1,0 +1,265 @@
+// Version: 1.0.0
+type AuditLog__476823628 =
+  {
+    action : Text;
+    details : Text;
+    distributorId : DistributorId__789854382;
+    entityId : Text;
+    entityType : Text;
+    id : Text;
+    timestamp : Timestamp__868508278;
+    userId : UserId__288862659
+  };
+type Customer__225412617 =
+  {
+    createdAt : Timestamp__641042506;
+    createdBy : UserId__773568389;
+    distributorId : DistributorId__875453859;
+    email : Text;
+    id : Text;
+    isActive : Bool;
+    name : Text;
+    phone : Text;
+    updatedAt : Timestamp__641042506;
+    updatedBy : UserId__773568389
+  };
+type DistributorId__189278739 = Text;
+type DistributorId__214887483 = DistributorId__189278739;
+type DistributorId__50269308 = DistributorId__189278739;
+type DistributorId__739525593 = DistributorId__189278739;
+type DistributorId__789854382 = DistributorId__189278739;
+type DistributorId__875453859 = DistributorId__189278739;
+type Distributor__679870834 =
+  {
+    address : Text;
+    createdAt : Timestamp__348999504;
+    createdBy : UserId__327920954;
+    id : DistributorId__739525593;
+    isActive : Bool;
+    name : Text;
+    phone : Text;
+    taxId : Text
+  };
+type HealthRecord__576099950 =
+  {
+    bmi : Float;
+    bmr : Float;
+    bodyAge : Float;
+    bodyFatPct : Float;
+    createdBy : UserId__773568389;
+    customerId : Text;
+    distributorId : DistributorId__875453859;
+    height : Float;
+    id : Text;
+    muscleMass : Float;
+    recordedAt : Timestamp__641042506;
+    trunkFat : Float;
+    visceralFat : Float;
+    weight : Float
+  };
+type InventoryBatch__1022194201 =
+  {
+    createdBy : UserId__807249847;
+    distributorId : DistributorId__50269308;
+    id : Text;
+    productId : Text;
+    quantity : Nat;
+    receivedAt : Timestamp__288252184;
+    remainingQty : Nat;
+    unitCost : Float;
+    vendorId : Text
+  };
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type POLineItem__807029056 =
+  {productId : Text; quantity : Nat; unitCost : Float};
+type PaymentStatus__678481988 = {#Paid; #PartiallyPaid; #Pending};
+type PaymentType__522074800 = {#Bank; #Cash; #Credit; #Split};
+type Product__170668891 =
+  {
+    category : Text;
+    createdAt : Timestamp__288252184;
+    createdBy : UserId__807249847;
+    distributorId : DistributorId__50269308;
+    id : Text;
+    isActive : Bool;
+    name : Text;
+    sku : Text;
+    unitCost : Float
+  };
+type PurchaseOrder__1048521331 =
+  {
+    createdBy : UserId__807249847;
+    distributorId : DistributorId__50269308;
+    id : Text;
+    lineItems : [POLineItem__807029056];
+    receivedAt : Timestamp__288252184;
+    totalCost : Float;
+    vendorId : Text
+  };
+type SaleLineItem__867899518 =
+  {
+    discount : Float;
+    lineTotal : Float;
+    productId : Text;
+    quantity : Nat;
+    unitPrice : Float
+  };
+type Sale__289909216 =
+  {
+    createdAt : Timestamp__439341042;
+    createdBy : UserId__828699897;
+    customerId : Text;
+    discount : Float;
+    distributorId : DistributorId__214887483;
+    id : Text;
+    lineItems : [SaleLineItem__867899518];
+    paymentStatus : PaymentStatus__678481988;
+    paymentType : PaymentType__522074800;
+    splitDetails : ?SplitPayment__585599758;
+    staffUserId : UserId__828699897;
+    subtotal : Float;
+    total : Float;
+    updatedAt : Timestamp__439341042;
+    updatedBy : UserId__828699897
+  };
+type SplitPayment__585599758 =
+  {bankAmount : Float; cashAmount : Float; creditAmount : Float};
+type StaffInventory__101301660 =
+  {
+    distributorId : DistributorId__50269308;
+    id : Text;
+    productId : Text;
+    quantity : Nat;
+    staffUserId : UserId__807249847;
+    updatedAt : Timestamp__288252184
+  };
+type StockTransfer__884342530 =
+  {
+    createdAt : Timestamp__288252184;
+    createdBy : UserId__807249847;
+    distributorId : DistributorId__50269308;
+    fromWarehouse : Text;
+    id : Text;
+    lineItems : [TransferLineItem__224505648];
+    note : Text;
+    toStaffUserId : UserId__807249847
+  };
+type Timestamp__288252184 = Timestamp__301639476;
+type Timestamp__301639476 = Int;
+type Timestamp__348999504 = Timestamp__301639476;
+type Timestamp__439341042 = Timestamp__301639476;
+type Timestamp__641042506 = Timestamp__301639476;
+type Timestamp__868508278 = Timestamp__301639476;
+type TransferLineItem__224505648 = {productId : Text; quantity : Nat};
+type UserId__158757552 = Text;
+type UserId__288862659 = UserId__158757552;
+type UserId__327920954 = UserId__158757552;
+type UserId__773568389 = UserId__158757552;
+type UserId__807249847 = UserId__158757552;
+type UserId__828699897 = UserId__158757552;
+type UserRole__79528027 = {#ProfileManager; #Staff; #SuperAdmin};
+type User__391197274 =
+  {
+    createdAt : Timestamp__348999504;
+    createdBy : UserId__327920954;
+    distributorId : DistributorId__739525593;
+    email : Text;
+    id : UserId__327920954;
+    isActive : Bool;
+    name : Text;
+    permissions : [Text];
+    principalId : Text;
+    role : UserRole__79528027;
+    updatedAt : Timestamp__348999504;
+    updatedBy : UserId__327920954
+  };
+type Vendor__400441916 =
+  {
+    contact : Text;
+    createdAt : Timestamp__288252184;
+    createdBy : UserId__807249847;
+    distributorId : DistributorId__50269308;
+    email : Text;
+    id : Text;
+    isActive : Bool;
+    name : Text;
+    phone : Text;
+    taxId : Text;
+    updatedAt : Timestamp__288252184;
+    updatedBy : UserId__807249847
+  };
+actor {
+  stable auditLogs :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?AuditLog__476823628]];
+      var elementIndex : Nat__490723111
+    };
+  stable customers :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Customer__225412617]];
+      var elementIndex : Nat__490723111
+    };
+  stable distributors :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Distributor__679870834]];
+      var elementIndex : Nat__490723111
+    };
+  stable healthRecords :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?HealthRecord__576099950]];
+      var elementIndex : Nat__490723111
+    };
+  stable inventoryBatches :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?InventoryBatch__1022194201]];
+      var elementIndex : Nat__490723111
+    };
+  stable products :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Product__170668891]];
+      var elementIndex : Nat__490723111
+    };
+  stable purchaseOrders :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?PurchaseOrder__1048521331]];
+      var elementIndex : Nat__490723111
+    };
+  stable sales :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Sale__289909216]];
+      var elementIndex : Nat__490723111
+    };
+  stable staffInventories :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?StaffInventory__101301660]];
+      var elementIndex : Nat__490723111
+    };
+  stable stockTransfers :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?StockTransfer__884342530]];
+      var elementIndex : Nat__490723111
+    };
+  stable users :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?User__391197274]];
+      var elementIndex : Nat__490723111
+    };
+  stable vendors :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Vendor__400441916]];
+      var elementIndex : Nat__490723111
+    }
+};

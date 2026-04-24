@@ -1,0 +1,487 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Plus, Printer, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { AppLayout } from "../../components/layout/AppLayout";
+import {
+  useIssueStock,
+  useMasterInventory,
+  useProducts,
+  useUsers,
+} from "../../hooks/useQueries";
+import { useAppStore } from "../../store/app-store";
+import { UserRole } from "../../types";
+import type { Product, StockTransfer, User } from "../../types";
+
+interface TransferLine {
+  productId: string;
+  quantity: string;
+}
+
+function newLine(): TransferLine {
+  return { productId: "", quantity: "" };
+}
+
+interface TransferNoteProps {
+  transfer: StockTransfer;
+  staffName: string;
+  products: Product[];
+  onClose: () => void;
+}
+
+function TransferNotePanel({
+  transfer,
+  staffName,
+  products,
+  onClose,
+}: TransferNoteProps) {
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const printRef = useRef<HTMLDivElement>(null);
+
+  function handlePrint() {
+    if (!printRef.current) return;
+    const html = printRef.current.innerHTML;
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Internal Transfer Note</title>
+      <style>
+        body { font-family: sans-serif; padding: 32px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { text-align: left; padding: 8px 12px; border: 1px solid #ddd; }
+        th { background: #f5f5f5; }
+        .footer { margin-top: 40px; font-size: 12px; color: #666; }
+      </style></head>
+      <body>${html}</body></html>
+    `);
+    win.document.close();
+    win.print();
+  }
+
+  const date = new Date(
+    Number(transfer.createdAt) / 1_000_000,
+  ).toLocaleString();
+
+  return (
+    <div
+      className="card-elevated rounded-lg p-6 space-y-4 border-2 border-primary/20"
+      data-ocid="stock-issue.transfer_note"
+    >
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-lg font-display font-bold text-foreground">
+            Internal Transfer Note
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Reference: {transfer.id.slice(0, 8).toUpperCase()}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handlePrint}
+          data-ocid="stock-issue.print_button"
+        >
+          <Printer className="w-4 h-4 mr-1" /> Print
+        </Button>
+      </div>
+
+      <div ref={printRef}>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <span className="text-muted-foreground">Date:</span>
+          <span className="font-medium">{date}</span>
+          <span className="text-muted-foreground">From:</span>
+          <span className="font-medium">Main Warehouse</span>
+          <span className="text-muted-foreground">To:</span>
+          <span className="font-medium">{staffName}</span>
+          {transfer.note && (
+            <>
+              <span className="text-muted-foreground">Note:</span>
+              <span className="font-medium">{transfer.note}</span>
+            </>
+          )}
+        </div>
+
+        <table className="w-full text-sm mt-4">
+          <thead>
+            <tr className="border-b border-border bg-muted/40">
+              <th className="text-left px-3 py-2 font-semibold text-muted-foreground">
+                Product
+              </th>
+              <th className="text-left px-3 py-2 font-semibold text-muted-foreground">
+                SKU
+              </th>
+              <th className="text-right px-3 py-2 font-semibold text-muted-foreground">
+                Qty Transferred
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {transfer.lineItems.map((item, i) => {
+              const product = productMap.get(item.productId);
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: read-only display rows
+                <tr key={i}>
+                  <td className="px-3 py-2 font-medium">
+                    {product?.name ?? item.productId}
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
+                    {product?.sku ?? "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                    {Number(item.quantity)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <p className="text-xs text-muted-foreground mt-6">
+          Generated by Negocio Livre
+        </p>
+      </div>
+
+      <Button
+        variant="outline"
+        onClick={onClose}
+        className="w-full sm:w-auto"
+        data-ocid="stock-issue.close_note_button"
+      >
+        Close & Issue Another
+      </Button>
+    </div>
+  );
+}
+
+export default function StockIssuePage() {
+  const navigate = useNavigate();
+  const { currentDistributorId, currentUser } = useAppStore();
+
+  const { data: allUsers = [], isLoading: usersLoading } =
+    useUsers(currentDistributorId);
+  const { data: products = [], isLoading: productsLoading } =
+    useProducts(currentDistributorId);
+  const { data: masterInventory = [], isLoading: invLoading } =
+    useMasterInventory(currentDistributorId);
+  const issueStock = useIssueStock();
+
+  const staffUsers = allUsers.filter(
+    (u: User) => u.role === UserRole.Staff && u.isActive,
+  );
+  const invMap = new Map(
+    masterInventory.map((m) => [m.productId, Number(m.totalQty)]),
+  );
+
+  const [staffUserId, setStaffUserId] = useState("");
+  const [lines, setLines] = useState<TransferLine[]>([newLine()]);
+  const [note, setNote] = useState("");
+  const [completedTransfer, setCompletedTransfer] =
+    useState<StockTransfer | null>(null);
+
+  const isLoading = usersLoading || productsLoading || invLoading;
+
+  function updateLine(idx: number, field: keyof TransferLine, value: string) {
+    setLines((prev) =>
+      prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)),
+    );
+  }
+
+  function addLine() {
+    setLines((prev) => [...prev, newLine()]);
+  }
+
+  function removeLine(idx: number) {
+    setLines((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentDistributorId || !currentUser) return;
+    if (!staffUserId) {
+      toast.error("Please select a staff member.");
+      return;
+    }
+    const validLines = lines.filter((l) => l.productId && l.quantity);
+    if (validLines.length === 0) {
+      toast.error("Add at least one line item.");
+      return;
+    }
+
+    // Validate quantities against master inventory
+    for (const l of validLines) {
+      const available = invMap.get(l.productId) ?? 0;
+      const requested = Number.parseInt(l.quantity, 10) || 0;
+      if (requested > available) {
+        const product = products.find((p) => p.id === l.productId);
+        toast.error(
+          `Insufficient stock for ${product?.name ?? l.productId}. Available: ${available}`,
+        );
+        return;
+      }
+    }
+
+    const now = BigInt(Date.now()) * BigInt(1_000_000);
+    const transfer: StockTransfer = {
+      id: crypto.randomUUID(),
+      fromWarehouse: "MASTER",
+      toStaffUserId: staffUserId,
+      distributorId: currentDistributorId,
+      createdBy: currentUser.id,
+      createdAt: now,
+      note,
+      lineItems: validLines.map((l) => ({
+        productId: l.productId,
+        quantity: BigInt(Math.round(Number.parseFloat(l.quantity))),
+      })),
+    };
+
+    try {
+      const result = await issueStock.mutateAsync(transfer);
+      toast.success("Stock issued successfully!");
+      setCompletedTransfer(result ?? transfer);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to issue stock.",
+      );
+    }
+  }
+
+  function resetForm() {
+    setCompletedTransfer(null);
+    setStaffUserId("");
+    setLines([newLine()]);
+    setNote("");
+  }
+
+  const selectedStaff = staffUsers.find((u: User) => u.id === staffUserId);
+
+  if (completedTransfer) {
+    return (
+      <AppLayout>
+        <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate({ to: "/inventory" })}
+              data-ocid="stock-issue.back_button"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" /> Back to Inventory
+            </Button>
+          </div>
+          <TransferNotePanel
+            transfer={completedTransfer}
+            staffName={selectedStaff?.name ?? staffUserId}
+            products={products}
+            onClose={resetForm}
+          />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate({ to: "/inventory" })}
+            data-ocid="stock-issue.back_button"
+          >
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back
+          </Button>
+          <div>
+            <h1
+              className="text-2xl font-display font-bold text-foreground"
+              data-ocid="stock-issue.page"
+            >
+              Stock Issue
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Transfer from Main Warehouse to Staff Sub-Inventory
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Staff Selector */}
+          <div className="card-elevated rounded-lg p-4 space-y-3">
+            <h2 className="font-semibold text-foreground">Staff Member</h2>
+            {isLoading ? (
+              <Skeleton className="h-9 w-full" />
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="staff-select">Select Staff *</Label>
+                <select
+                  id="staff-select"
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  value={staffUserId}
+                  onChange={(e) => setStaffUserId(e.target.value)}
+                  data-ocid="stock-issue.staff_select"
+                >
+                  <option value="">— Select staff member —</option>
+                  {staffUsers.map((u: User) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                {staffUsers.length === 0 && !isLoading && (
+                  <p className="text-xs text-muted-foreground">
+                    No staff users found for this distributor.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Line Items */}
+          <div className="card-elevated rounded-lg p-4 space-y-4">
+            <h2 className="font-semibold text-foreground">Items to Transfer</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left pb-2 font-medium text-muted-foreground">
+                      Product
+                    </th>
+                    <th className="text-right pb-2 font-medium text-muted-foreground w-24">
+                      Available
+                    </th>
+                    <th className="text-right pb-2 font-medium text-muted-foreground w-28">
+                      Qty to Send
+                    </th>
+                    <th className="w-10" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {lines.map((line, idx) => {
+                    const available = line.productId
+                      ? (invMap.get(line.productId) ?? 0)
+                      : null;
+                    const requested = Number.parseInt(line.quantity, 10) || 0;
+                    const isOver = available !== null && requested > available;
+                    return (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: user-managed ephemeral rows
+                      <tr key={idx} data-ocid={`stock-issue.item.${idx + 1}`}>
+                        <td className="py-2 pr-2">
+                          <select
+                            className="w-full h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                            value={line.productId}
+                            onChange={(e) =>
+                              updateLine(idx, "productId", e.target.value)
+                            }
+                            data-ocid={`stock-issue.product_select.${idx + 1}`}
+                          >
+                            <option value="">— Product —</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name} ({p.sku})
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-2 px-1 text-right tabular-nums text-muted-foreground text-xs">
+                          {available !== null
+                            ? available.toLocaleString()
+                            : "—"}
+                        </td>
+                        <td className="py-2 px-1">
+                          <Input
+                            type="number"
+                            min="1"
+                            step="1"
+                            className={`h-8 text-right ${isOver ? "border-destructive focus:ring-destructive" : ""}`}
+                            placeholder="0"
+                            value={line.quantity}
+                            onChange={(e) =>
+                              updateLine(idx, "quantity", e.target.value)
+                            }
+                            data-ocid={`stock-issue.qty_input.${idx + 1}`}
+                          />
+                          {isOver && (
+                            <p className="text-xs text-destructive mt-0.5">
+                              Exceeds stock
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-2 pl-2 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                            onClick={() => removeLine(idx)}
+                            disabled={lines.length === 1}
+                            data-ocid={`stock-issue.delete_button.${idx + 1}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addLine}
+              data-ocid="stock-issue.add_line_button"
+            >
+              <Plus className="w-4 h-4 mr-1" /> Add Item
+            </Button>
+          </div>
+
+          {/* Transfer Note */}
+          <div className="card-elevated rounded-lg p-4 space-y-3">
+            <h2 className="font-semibold text-foreground">Transfer Note</h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="transfer-note">Internal Note (optional)</Label>
+              <Textarea
+                id="transfer-note"
+                placeholder="e.g. Weekly van stock replenishment for route A"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                data-ocid="stock-issue.note_textarea"
+              />
+            </div>
+          </div>
+
+          {/* Submit */}
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate({ to: "/inventory" })}
+              data-ocid="stock-issue.cancel_button"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={issueStock.isPending}
+              data-ocid="stock-issue.submit_button"
+            >
+              {issueStock.isPending
+                ? "Issuing…"
+                : "Issue Stock & Generate Transfer Note"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </AppLayout>
+  );
+}

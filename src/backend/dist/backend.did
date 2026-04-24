@@ -1,0 +1,311 @@
+type Vendor = 
+ record {
+   contact: text;
+   createdAt: Timestamp;
+   createdBy: UserId;
+   distributorId: DistributorId;
+   email: text;
+   id: text;
+   isActive: bool;
+   name: text;
+   phone: text;
+   taxId: text;
+   updatedAt: Timestamp;
+   updatedBy: UserId;
+ };
+type UserRole = 
+ variant {
+   ProfileManager;
+   Staff;
+   SuperAdmin;
+ };
+type UserId = text;
+type User = 
+ record {
+   createdAt: Timestamp;
+   createdBy: UserId;
+   distributorId: DistributorId;
+   email: text;
+   id: UserId;
+   isActive: bool;
+   name: text;
+   permissions: vec text;
+   principalId: text;
+   role: UserRole;
+   updatedAt: Timestamp;
+   updatedBy: UserId;
+ };
+type TransferLineItem = 
+ record {
+   productId: text;
+   quantity: nat;
+ };
+type Timestamp = int;
+type StockTransfer = 
+ record {
+   createdAt: Timestamp;
+   createdBy: UserId;
+   distributorId: DistributorId;
+   fromWarehouse: text;
+   id: text;
+   lineItems: vec TransferLineItem;
+   note: text;
+   toStaffUserId: UserId;
+ };
+type StaffInventory = 
+ record {
+   distributorId: DistributorId;
+   id: text;
+   productId: text;
+   quantity: nat;
+   staffUserId: UserId;
+   updatedAt: Timestamp;
+ };
+type SplitPayment = 
+ record {
+   bankAmount: float64;
+   cashAmount: float64;
+   creditAmount: float64;
+ };
+type SaleLineItem = 
+ record {
+   discount: float64;
+   lineTotal: float64;
+   productId: text;
+   quantity: nat;
+   unitPrice: float64;
+ };
+type Sale = 
+ record {
+   createdAt: Timestamp;
+   createdBy: UserId;
+   customerId: text;
+   discount: float64;
+   distributorId: DistributorId;
+   id: text;
+   lineItems: vec SaleLineItem;
+   paymentStatus: PaymentStatus;
+   paymentType: PaymentType;
+   splitDetails: opt SplitPayment;
+   staffUserId: UserId;
+   subtotal: float64;
+   total: float64;
+   updatedAt: Timestamp;
+   updatedBy: UserId;
+ };
+type Result_9 = 
+ variant {
+   err: text;
+   ok: bool;
+ };
+type Result_8 = 
+ variant {
+   err: text;
+   ok: nat;
+ };
+type Result_7 = 
+ variant {
+   err: text;
+   ok: StockTransfer;
+ };
+type Result_6 = 
+ variant {
+   err: text;
+   ok: PurchaseOrder;
+ };
+type Result_5 = 
+ variant {
+   err: text;
+   ok: Customer;
+ };
+type Result_4 = 
+ variant {
+   err: text;
+   ok: Distributor;
+ };
+type Result_3 = 
+ variant {
+   err: text;
+   ok: Sale;
+ };
+type Result_2 = 
+ variant {
+   err: text;
+   ok: Product;
+ };
+type Result_10 = 
+ variant {
+   err: text;
+   ok: HealthRecord;
+ };
+type Result_1 = 
+ variant {
+   err: text;
+   ok: User;
+ };
+type Result = 
+ variant {
+   err: text;
+   ok: Vendor;
+ };
+type PurchaseOrder = 
+ record {
+   createdBy: UserId;
+   distributorId: DistributorId;
+   id: text;
+   lineItems: vec POLineItem;
+   receivedAt: Timestamp;
+   totalCost: float64;
+   vendorId: text;
+ };
+type Product = 
+ record {
+   category: text;
+   createdAt: Timestamp;
+   createdBy: UserId;
+   distributorId: DistributorId;
+   id: text;
+   isActive: bool;
+   name: text;
+   sku: text;
+   unitCost: float64;
+ };
+type PaymentType = 
+ variant {
+   Bank;
+   Cash;
+   Credit;
+   Split;
+ };
+type PaymentStatus = 
+ variant {
+   Paid;
+   PartiallyPaid;
+   Pending;
+ };
+type POLineItem = 
+ record {
+   productId: text;
+   quantity: nat;
+   unitCost: float64;
+ };
+type MasterInventoryItem = 
+ record {
+   avgUnitCost: float64;
+   distributorId: DistributorId;
+   productId: text;
+   totalQty: nat;
+ };
+type HealthRecord = 
+ record {
+   bmi: float64;
+   bmr: float64;
+   bodyAge: float64;
+   bodyFatPct: float64;
+   createdBy: UserId;
+   customerId: text;
+   distributorId: DistributorId;
+   height: float64;
+   id: text;
+   muscleMass: float64;
+   recordedAt: Timestamp;
+   trunkFat: float64;
+   visceralFat: float64;
+   weight: float64;
+ };
+type DistributorId = text;
+type Distributor = 
+ record {
+   address: text;
+   createdAt: Timestamp;
+   createdBy: UserId;
+   id: DistributorId;
+   isActive: bool;
+   name: text;
+   phone: text;
+   taxId: text;
+ };
+type Customer = 
+ record {
+   createdAt: Timestamp;
+   createdBy: UserId;
+   distributorId: DistributorId;
+   email: text;
+   id: text;
+   isActive: bool;
+   name: text;
+   phone: text;
+   updatedAt: Timestamp;
+   updatedBy: UserId;
+ };
+type AuditLog = 
+ record {
+   action: text;
+   details: text;
+   distributorId: DistributorId;
+   entityId: text;
+   entityType: text;
+   id: text;
+   timestamp: Timestamp;
+   userId: UserId;
+ };
+service : {
+  addHealthRecord: (r: HealthRecord) -> (Result_10);
+  appendAuditLog: (log: AuditLog) -> ();
+  checkFuzzyDuplicate: (name: text, phone: text, distributorId: text) ->
+   (vec record {
+          Customer;
+          float64;
+        }) query;
+  createCustomer: (c: Customer) -> (Result_5);
+  createDistributor: (d: Distributor) -> (Result_4);
+  createProduct: (p: Product) -> (Result_2);
+  createSale: (sale: Sale) -> (Result_3);
+  createUser: (u: User) -> (Result_1);
+  createVendor: (v: Vendor) -> (Result);
+  deleteDistributor: (id: text) -> (Result_9);
+  deleteVendor: (id: text, distributorId: text) -> (Result_9);
+  exportCustomersCSV: (distributorId: text) -> (text) query;
+  exportInventoryCSV: (distributorId: text) -> (text) query;
+  exportSalesCSV: (distributorId: text) -> (text) query;
+  exportVendorsCSV: (distributorId: text) -> (text) query;
+  getAllStaffInventories: (distributorId: text) ->
+   (vec record {
+          text;
+          vec StaffInventory;
+        }) query;
+  getAuditLogs: (distributorId: text) -> (vec AuditLog) query;
+  getCustomer: (id: text) -> (opt Customer) query;
+  getCustomers: (distributorId: text) -> (vec Customer) query;
+  getDistributor: (id: text) -> (opt Distributor) query;
+  getDistributors: () -> (vec Distributor) query;
+  getHealthRecords: (customerId: text) -> (vec HealthRecord) query;
+  getMasterInventory: (distributorId: text) ->
+   (vec MasterInventoryItem) query;
+  getProducts: (distributorId: text) -> (vec Product) query;
+  getSale: (id: text) -> (opt Sale) query;
+  getSales: (distributorId: text) -> (vec Sale) query;
+  getStaffInventory: (staffUserId: text) -> (vec StaffInventory) query;
+  getStockTransfers: (distributorId: text) -> (vec StockTransfer) query;
+  getUser: (id: text) -> (opt User) query;
+  getUserByPrincipal: (principalId: text) -> (opt User) query;
+  getUsers: (distributorId: text) -> (vec User) query;
+  getVendors: (distributorId: text) -> (vec Vendor) query;
+  importCustomersCSV: (data: text, distributorId: text, createdBy: text) ->
+   (Result_8);
+  importInventoryCSV: (data: text, distributorId: text, createdBy: text) ->
+   (Result_8);
+  importSalesCSV: (data: text, distributorId: text, createdBy: text) ->
+   (Result_8);
+  importVendorsCSV: (data: text, distributorId: text, createdBy: text) ->
+   (Result_8);
+  issueStock: (transfer: StockTransfer) -> (Result_7);
+  receivePurchaseOrder: (po: PurchaseOrder) -> (Result_6);
+  updateCustomer: (c: Customer) -> (Result_5);
+  updateDistributor: (d: Distributor) -> (Result_4);
+  updatePaymentStatus: (saleId: text, status: PaymentStatus, updatedBy:
+   text) -> (Result_3);
+  updateProduct: (p: Product) -> (Result_2);
+  updateUser: (u: User) -> (Result_1);
+  updateVendor: (v: Vendor) -> (Result);
+}

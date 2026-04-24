@@ -1,0 +1,29 @@
+{
+  "overview": "Negocio Livre is a multi-tenant, mobile-first business management ERP for distribution businesses. It features hierarchical dual-layer inventory (Master Warehouse + Staff Sub-Inventories with FIFO), three-tier role governance (Super Admin / Profile Manager / Staff), a full sales terminal with PDF invoicing, customer health tracking, and comprehensive audit trails.",
+  "features": [
+    "Multi-tenant distributor switching (Super Admin session switcher)",
+    "Dual-layer inventory: Master Warehouse + Staff Sub-Inventories with FIFO",
+    "Stock Issue module with Internal Transfer Note PDF generation",
+    "Sales terminal with Cash/Credit/Bank/Split payment types and PDF invoicing",
+    "Inventory reconciliation view across all staff and master warehouse",
+    "Customer health tracking: Weight, Height, BMI, Body Fat, Visceral Fat, BMR, and more",
+    "Fuzzy duplicate detection on customer entry",
+    "Three-tier role governance: Super Admin, Profile Manager, Staff",
+    "Access allocation page for managing staff permissions",
+    "Soft delete with full audit trails (created_by, updated_by, timestamp)",
+    "Bulk CSV import/export for Customers, Inventory, Sales, and Vendors",
+    "Tabler UI dashboard layouts throughout"
+  ],
+  "category": "business",
+  "tags": [
+    "erp",
+    "inventory",
+    "multi-tenant",
+    "sales",
+    "health-tracking",
+    "distribution",
+    "mobile-first",
+    "tabler-ui"
+  ],
+  "last_updated": "2026-04-24T09:44:08.395Z"
+}
